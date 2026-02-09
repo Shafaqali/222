@@ -1,0 +1,176 @@
+{
+  "design_system": {
+    "identity": {
+      "name": "E1 - The Anti-AI Designer",
+      "core_principles": [
+        "Fusion over Imitation: Mix Swiss Print with Cyber-Utility.",
+        "Emotion First: Trust & Intelligence.",
+        "Content is King: Data is the art.",
+        "Negative Space: generous padding (p-8 to p-12).",
+        "Contrast: High contrast text, minimal mid-tones."
+      ],
+      "anti_patterns": [
+        "No generic 'Inter' for headings.",
+        "No full-screen gradients.",
+        "No center-aligned hero text (unless balanced).",
+        "No 'Bootstrap' column layouts."
+      ]
+    },
+    "typography": {
+      "font_family": {
+        "headings": ["Outfit", "sans-serif"],
+        "body": ["Public Sans", "sans-serif"],
+        "code": ["JetBrains Mono", "monospace"]
+      },
+      "scale": {
+        "h1": "text-5xl md:text-7xl font-bold tracking-tight leading-[0.9]",
+        "h2": "text-4xl md:text-5xl font-semibold tracking-tight",
+        "h3": "text-2xl md:text-3xl font-medium tracking-normal",
+        "body_lg": "text-lg leading-relaxed text-slate-600 dark:text-slate-300",
+        "body": "text-base leading-relaxed text-slate-600 dark:text-slate-300",
+        "caption": "text-sm font-medium tracking-wide uppercase text-slate-500"
+      },
+      "imports": [
+        "@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Public+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');"
+      ]
+    },
+    "colors": {
+      "palette": {
+        "primary": {
+          "DEFAULT": "#4F46E5",
+          "foreground": "#FFFFFF",
+          "hover": "#4338CA"
+        },
+        "secondary": {
+          "DEFAULT": "#0F172A",
+          "foreground": "#FFFFFF"
+        },
+        "background": {
+          "light": "#FFFFFF",
+          "dark": "#09090B",
+          "subtle_light": "#F8FAFC",
+          "subtle_dark": "#18181B"
+        },
+        "accent_ai": {
+          "DEFAULT": "#8B5CF6",
+          "glow": "rgba(139, 92, 246, 0.5)"
+        },
+        "surface": {
+          "card_light": "#FFFFFF",
+          "card_dark": "#18181B",
+          "border_light": "#E2E8F0",
+          "border_dark": "#27272A"
+        }
+      },
+      "usage": {
+        "primary_action": "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20",
+        "secondary_action": "bg-white text-slate-900 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 dark:bg-slate-900 dark:text-white dark:border-slate-800",
+        "ai_trigger": "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-500/25 border-0"
+      }
+    },
+    "visual_enhancers": {
+      "glassmorphism": "bg-white/70 dark:bg-black/60 backdrop-blur-xl border-b border-white/20 dark:border-white/10",
+      "shadows": {
+        "card": "0 1px 2px 0 rgb(0 0 0 / 0.05), 0 1px 3px 0 rgb(0 0 0 / 0.05)",
+        "float": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+        "glow": "0 0 15px rgba(79, 70, 229, 0.3)"
+      },
+      "borders": "border border-slate-200 dark:border-slate-800",
+      "radius": "rounded-lg"
+    },
+    "layout_strategies": {
+      "containers": {
+        "marketing": "max-w-7xl mx-auto px-6 md:px-12",
+        "dashboard": "max-w-[1920px] mx-auto px-4 md:px-8",
+        "narrow": "max-w-3xl mx-auto px-6"
+      },
+      "grids": {
+        "bento_marketing": "grid grid-cols-1 md:grid-cols-12 gap-8",
+        "dashboard_dense": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6"
+      },
+      "spacing": {
+        "section": "py-20 md:py-32",
+        "component": "p-6 md:p-8"
+      }
+    },
+    "motion": {
+      "library": "framer-motion",
+      "defaults": {
+        "transition": {
+          "type": "spring",
+          "stiffness": 260,
+          "damping": 20
+        },
+        "hover": {
+          "y": -2,
+          "scale": 1.01
+        }
+      },
+      "presets": {
+        "fade_up": {
+          "initial": { "opacity": 0, "y": 20 },
+          "animate": { "opacity": 1, "y": 0 },
+          "transition": { "duration": 0.5 }
+        },
+        "stagger_container": {
+          "hidden": { "opacity": 0 },
+          "show": {
+            "opacity": 1,
+            "transition": {
+              "staggerChildren": 0.1
+            }
+          }
+        }
+      }
+    },
+    "components": {
+      "buttons": {
+        "default": "h-11 px-6 rounded-md font-medium transition-all duration-200 active:scale-95",
+        "ghost": "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
+      },
+      "inputs": {
+        "default": "h-11 rounded-md border-slate-200 dark:border-slate-800 bg-transparent focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+      },
+      "cards": {
+        "default": "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 md:p-8"
+      }
+    },
+    "assets": {
+      "images": {
+        "hero_bg": "https://images.unsplash.com/photo-1748346918817-0b1b6b2f9bab?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTJ8MHwxfHNlYXJjaHw0fHxtb2Rlcm4lMjBvZmZpY2UlMjB0ZWNobm9sb2d5JTIwYWJzdHJhY3QlMjBjb2RlJTIwY29sbGFib3JhdGlvbnxlbnwwfHx8fDE3NzA0ODI5NjR8MA&ixlib=rb-4.1.0&q=85",
+        "collaboration": "https://images.unsplash.com/photo-1690191793782-bdb489710ab6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTJ8MHwxfHNlYXJjaHwyfHxtb2Rlcm4lMjBvZmZpY2UlMjB0ZWNobm9sb2d5JTIwYWJzdHJhY3QlMjBjb2RlJTIwY29sbGFib3JhdGlvbnxlbnwwfHx8fDE3NzA0ODI5NjR8MA&ixlib=rb-4.1.0&q=85",
+        "logo_placeholder_1": "https://images.unsplash.com/photo-1759262305530-791211e337ce?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAxODF8MHwxfHNlYXJjaHwxfHxtaW5pbWFsaXN0JTIwdGVjaCUyMGNvbXBhbnklMjBsb2dvJTIwdmVjdG9yJTIwd2hpdGUlMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc3MDQ4Mjk2NXww&ixlib=rb-4.1.0&q=85",
+        "logo_placeholder_2": "https://images.unsplash.com/photo-1655210912605-dce274855925?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAxODF8MHwxfHNlYXJjaHwyfHxtaW5pbWFsaXN0JTIwdGVjaCUyMGNvbXBhbnklMjBsb2dvJTIwdmVjdG9yJTIwd2hpdGUlMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc3MDQ4Mjk2NXww&ixlib=rb-4.1.0&q=85"
+      },
+      "icons": {
+        "library": "lucide-react",
+        "style": "stroke-width-1.5"
+      }
+    }
+  },
+  "instructions_to_main_agent": {
+    "installation": [
+      "yarn add framer-motion clsx tailwind-merge sonner lucide-react recharts react-day-picker date-fns"
+    ],
+    "setup": [
+      "Add the font import to index.css immediately.",
+      "Update tailwind.config.js to include the new colors and font families.",
+      "Create a 'Layout' component that handles the 'Outfit' vs 'Public Sans' font application.",
+      "Ensure all Shadcn components are updated to use 'slate' colors instead of default 'zinc'."
+    ],
+    "rules": [
+      "NEVER use 'Inter' for headings. Use 'Outfit'.",
+      "ALWAYS use 'Public Sans' for body text.",
+      "Dashboard tables must use 'JetBrains Mono' for IDs, Hashes, and numeric data.",
+      "Use 'sonner' for all toast notifications.",
+      "Implement the 'Theme Toggle' but default Marketing pages to Light Mode and Developer Dashboard to Dark Mode preferences if possible (or just allow user toggle)."
+    ]
+  },
+  "universal_guidelines": [
+    "Do not use generic centered layouts. Use asymmetry.",
+    "Use glassmorphism effects with backdrop filters (12-24px blur) for sticky navs.",
+    "No AI emojis (🤖, 🚀) in the UI. Use sleek Lucide icons.",
+    "Every interaction needs a micro-animation (hover, active, focus).",
+    "Use 2-3x more spacing than feels comfortable."
+  ]
+}
