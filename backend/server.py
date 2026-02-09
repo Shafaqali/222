@@ -2,7 +2,6 @@ from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
@@ -18,7 +17,7 @@ import stripe
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# In-memory database for testing (replace with MongoDB later)
+# In-memory database for testing
 users = {}
 developer_profiles = {}
 tickets = {}
@@ -161,7 +160,7 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     try:
         token = credentials.credentials
         payload = jwt.decode(token, os.getenv('JWT_SECRET'), algorithms=["HS256"])
-        user = await db.users.find_one({"id": payload["user_id"]}, {"_id": 0})
+        user = users.get(payload["user_id"])
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
         return user
@@ -171,55 +170,34 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
         raise HTTPException(status_code=401, detail="Invalid token")
 
 async def ai_analyze_ticket(title: str, description: str) -> Dict[str, Any]:
-    """Use Gemini AI to analyze the ticket and provide insights"""
-    try:
-        chat = LlmChat(
-            api_key=os.getenv('GEMINI_API_KEY'),
-            session_id=f"ticket_analysis_{uuid.uuid4()}",
-            system_message="You are an AI assistant that analyzes technical problems and provides structured insights."
-        ).with_model("gemini", "gemini-3-flash-preview")
-        
-        prompt = f"""
-Analyze this technical problem and provide a JSON response with the following structure:
-{{
-  "complexity": "low" | "medium" | "high",
-  "category": "web_development" | "mobile_app" | "backend" | "devops" | "data_science" | "other",
-  "estimated_hours": number,
-  "required_skills": ["skill1", "skill2"],
-  "root_cause_analysis": "Brief analysis of what might be the issue",
-  "clarification_questions": ["question1?", "question2?"],
-  "recommended_approach": "Brief recommendation"
-}}
+    """Simplified AI analysis for demo purposes"""
+    # For demo, return basic analysis based on keywords
+    complexity = "medium"
+    category = "other"
+    required_skills = []
 
-Problem Title: {title}
-Problem Description: {description}
+    if "web" in description.lower() or "website" in description.lower() or "frontend" in description.lower():
+        category = "web_development"
+        required_skills = ["HTML", "CSS", "JavaScript"]
+    elif "mobile" in description.lower() or "app" in description.lower():
+        category = "mobile_app"
+        required_skills = ["React Native", "Flutter"]
+    elif "backend" in description.lower() or "server" in description.lower() or "api" in description.lower():
+        category = "backend"
+        required_skills = ["Python", "Node.js", "Database"]
+    elif "devops" in description.lower() or "deploy" in description.lower():
+        category = "devops"
+        required_skills = ["Docker", "AWS", "CI/CD"]
 
-Provide ONLY the JSON response, no additional text.
-"""
-        
-        message = UserMessage(text=prompt)
-        response = await chat.send_message(message)
-        
-        # Parse AI response
-        response_text = response.strip()
-        if response_text.startswith("```json"):
-            response_text = response_text[7:-3]
-        elif response_text.startswith("```"):
-            response_text = response_text[3:-3]
-        
-        analysis = json.loads(response_text)
-        return analysis
-    except Exception as e:
-        logging.error(f"AI analysis error: {e}")
-        return {
-            "complexity": "medium",
-            "category": "other",
-            "estimated_hours": 10,
-            "required_skills": [],
-            "root_cause_analysis": "Unable to analyze at this time",
-            "clarification_questions": [],
-            "recommended_approach": "Please provide more details"
-        }
+    return {
+        "complexity": complexity,
+        "category": category,
+        "estimated_hours": 10,
+        "required_skills": required_skills,
+        "root_cause_analysis": "Basic analysis completed",
+        "clarification_questions": [],
+        "recommended_approach": "Please provide more details for better analysis"
+    }
 
 async def ai_match_developers(ticket: Dict, developers: List[Dict]) -> List[MatchedDeveloper]:
     """AI-powered developer matching with weighted scoring"""
@@ -344,10 +322,10 @@ async def get_me(current_user: Dict = Depends(get_current_user)):
 async def create_ticket(ticket_data: TicketCreate, current_user: Dict = Depends(get_current_user)):
     if current_user['role'] != 'client':
         raise HTTPException(status_code=403, detail="Only clients can create tickets")
-    
+
     # AI Analysis
     ai_analysis = await ai_analyze_ticket(ticket_data.title, ticket_data.description)
-    
+
     ticket = Ticket(
         client_id=current_user['id'],
         client_name=current_user['name'],
@@ -360,68 +338,62 @@ async def create_ticket(ticket_data: TicketCreate, current_user: Dict = Depends(
         ai_analysis=ai_analysis,
         status="clarifying" if ai_analysis.get('clarification_questions') else "open"
     )
-    
+
     ticket_doc = ticket.model_dump()
     ticket_doc['created_at'] = ticket_doc['created_at'].isoformat()
-    
-    await db.tickets.insert_one(ticket_doc)
-    
+
+    tickets[ticket.id] = ticket_doc
+
     return ticket
 
 @api_router.get("/tickets", response_model=List[Ticket])
 async def get_tickets(current_user: Dict = Depends(get_current_user)):
     if current_user['role'] == 'client':
-        tickets = await db.tickets.find({"client_id": current_user['id']}, {"_id": 0}).to_list(1000)
+        ticket_list = [t for t in tickets.values() if t['client_id'] == current_user['id']]
     elif current_user['role'] == 'developer':
         # Show open tickets or tickets assigned to this developer
-        tickets = await db.tickets.find(
-            {"$or": [
-                {"status": {"$in": ["open", "clarifying"]}},
-                {"assigned_developer_id": current_user['id']}
-            ]},
-            {"_id": 0}
-        ).to_list(1000)
+        ticket_list = [t for t in tickets.values() if t['status'] in ["open", "clarifying"] or t.get('assigned_developer_id') == current_user['id']]
     else:  # admin
-        tickets = await db.tickets.find({}, {"_id": 0}).to_list(1000)
-    
-    for ticket in tickets:
+        ticket_list = list(tickets.values())
+
+    for ticket in ticket_list:
         if isinstance(ticket.get('created_at'), str):
             ticket['created_at'] = datetime.fromisoformat(ticket['created_at'])
-    
-    return tickets
+
+    return ticket_list
 
 @api_router.get("/tickets/{ticket_id}", response_model=Ticket)
 async def get_ticket(ticket_id: str, current_user: Dict = Depends(get_current_user)):
-    ticket = await db.tickets.find_one({"id": ticket_id}, {"_id": 0})
+    ticket = tickets.get(ticket_id)
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
-    
+
     if isinstance(ticket.get('created_at'), str):
         ticket['created_at'] = datetime.fromisoformat(ticket['created_at'])
-    
+
     return ticket
 
 @api_router.get("/developers/match/{ticket_id}", response_model=List[MatchedDeveloper])
 async def match_developers(ticket_id: str, current_user: Dict = Depends(get_current_user)):
-    ticket = await db.tickets.find_one({"id": ticket_id}, {"_id": 0})
+    ticket = tickets.get(ticket_id)
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
-    
+
     # Get all developers
-    developers = await db.users.find({"role": "developer"}, {"_id": 0}).to_list(1000)
-    
+    developers = [u for u in users.values() if u['role'] == 'developer']
+
     matched = await ai_match_developers(ticket, developers)
-    
+
     return matched
 
 @api_router.get("/developers", response_model=List[Dict])
 async def get_developers():
-    developers = await db.users.find({"role": "developer"}, {"_id": 0, "password_hash": 0}).to_list(1000)
-    
+    developers = [u for u in users.values() if u['role'] == 'developer']
+
     for dev in developers:
-        profile = await db.developer_profiles.find_one({"user_id": dev['id']}, {"_id": 0})
+        profile = developer_profiles.get(dev['id'])
         dev['profile'] = profile
-    
+
     return developers
 
 @api_router.get("/developers/profile")
@@ -429,11 +401,11 @@ async def get_my_profile(current_user: Dict = Depends(get_current_user)):
     if current_user['role'] != 'developer':
         raise HTTPException(status_code=403, detail="Only developers have profiles")
 
-    profile = await db.developer_profiles.find_one({"user_id": current_user['id']}, {"_id": 0})
+    profile = developer_profiles.get(current_user['id'])
     if not profile:
         # Create default profile if it doesn't exist
         profile = DeveloperProfile(user_id=current_user['id'])
-        await db.developer_profiles.insert_one(profile.model_dump())
+        developer_profiles[current_user['id']] = profile.model_dump()
         profile = profile.model_dump()
     return profile
 
@@ -456,9 +428,9 @@ async def update_profile(profile_data: DeveloperProfileUpdate, current_user: Dic
 async def create_bid(bid_data: BidCreate, current_user: Dict = Depends(get_current_user)):
     if current_user['role'] != 'developer':
         raise HTTPException(status_code=403, detail="Only developers can submit bids")
-    
-    profile = await db.developer_profiles.find_one({"user_id": current_user['id']}, {"_id": 0})
-    
+
+    profile = developer_profiles.get(current_user['id'])
+
     bid = Bid(
         ticket_id=bid_data.ticket_id,
         developer_id=current_user['id'],
@@ -468,23 +440,50 @@ async def create_bid(bid_data: BidCreate, current_user: Dict = Depends(get_curre
         proposed_timeline=bid_data.proposed_timeline,
         message=bid_data.message
     )
-    
+
     bid_doc = bid.model_dump()
     bid_doc['created_at'] = bid_doc['created_at'].isoformat()
-    
-    await db.bids.insert_one(bid_doc)
-    
+
+    bids[bid.id] = bid_doc
+
     return bid
 
 @api_router.get("/bids/ticket/{ticket_id}", response_model=List[Bid])
 async def get_ticket_bids(ticket_id: str):
-    bids = await db.bids.find({"ticket_id": ticket_id}, {"_id": 0}).to_list(1000)
-    
-    for bid in bids:
+    ticket_bids = [b for b in bids.values() if b['ticket_id'] == ticket_id]
+
+    for bid in ticket_bids:
         if isinstance(bid.get('created_at'), str):
             bid['created_at'] = datetime.fromisoformat(bid['created_at'])
-    
-    return bids
+
+    return ticket_bids
+
+@api_router.post("/bids/{bid_id}/accept")
+async def accept_bid(bid_id: str, current_user: Dict = Depends(get_current_user)):
+    if current_user['role'] != 'client':
+        raise HTTPException(status_code=403, detail="Only clients can accept bids")
+
+    bid = bids.get(bid_id)
+    if not bid:
+        raise HTTPException(status_code=404, detail="Bid not found")
+
+    ticket = tickets.get(bid['ticket_id'])
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+
+    if ticket['client_id'] != current_user['id']:
+        raise HTTPException(status_code=403, detail="You can only accept bids on your own tickets")
+
+    # Update bid status
+    bid['status'] = 'accepted'
+    bids[bid_id] = bid
+
+    # Update ticket status and assign developer
+    ticket['status'] = 'matched'
+    ticket['assigned_developer_id'] = bid['developer_id']
+    tickets[ticket['id']] = ticket
+
+    return {"message": "Bid accepted successfully"}
 
 @api_router.post("/escrow/create", response_model=EscrowTransaction)
 async def create_escrow(escrow_data: EscrowCreate, current_user: Dict = Depends(get_current_user)):
@@ -607,6 +606,47 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+@app.on_event("startup")
+async def startup_event():
+    # Create test users if they don't exist
+    test_users = [
+        {
+            "id": "client-1",
+            "email": "client@example.com",
+            "name": "Test Client",
+            "role": "client",
+            "password_hash": pwd_context.hash("test123"),
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": "dev-1",
+            "email": "dev@example.com",
+            "name": "Test Developer",
+            "role": "developer",
+            "password_hash": pwd_context.hash("test123"),
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": "admin-1",
+            "email": "admin@example.com",
+            "name": "Test Admin",
+            "role": "admin",
+            "password_hash": pwd_context.hash("test123"),
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+    ]
+
+    for user in test_users:
+        if user["email"] not in [u["email"] for u in users.values()]:
+            users[user["id"]] = user
+            print(f"Created test user: {user['email']}")
+
+    # Create developer profile for test developer
+    if "dev-1" not in developer_profiles:
+        profile = DeveloperProfile(user_id="dev-1", skills=["Python", "JavaScript", "React"])
+        developer_profiles["dev-1"] = profile.model_dump()
+        print("Created developer profile")
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
-    client.close()
+    pass

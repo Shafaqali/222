@@ -103,14 +103,10 @@ const TicketDetail = ({ user }) => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      await axios.post(`${API}/escrow/create`, {
-        ticket_id: ticketId,
-        bid_id: bid.id,
-        amount: bid.proposed_price
-      }, {
+      await axios.post(`${API}/bids/${bid.id}/accept`, {}, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      toast.success('Bid accepted! Escrow created.');
+      toast.success('Bid accepted successfully!');
       fetchTicket();
       fetchBids();
     } catch (error) {
